@@ -7,12 +7,14 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.database import get_session
-from app.models.competitor import Competitor, CompetitorStatus
+from app.models.change import ChangeCategory
+from app.models.competitor import Competitor
 from app.models.page_snapshot import PageSnapshot
 from app.schemas.competitor import CompetitorCreate, CompetitorListItem, CompetitorRead, CompetitorUpdate
 from app.schemas.snapshot import SnapshotRead, SnapshotSummary
 from app.services.ingest import ingest
 from app.services.scraper import ScrapeError
+from app.services.structured import format_diff
 
 logger = structlog.get_logger(__name__)
 router = APIRouter(prefix="/competitors", tags=["competitors"])
@@ -137,13 +139,27 @@ async def scrape_competitor_now(
     if competitor is None:
         raise _not_found()
     try:
-        snapshot, is_first, content_changed = await ingest(session, competitor)
+        result = await ingest(session, competitor)
     except ScrapeError as error:
         raise HTTPException(status_code=status.HTTP_502_BAD_GATEWAY, detail=str(error)) from error
     return {
-        **SnapshotSummary.model_validate(snapshot).model_dump(mode="json"),
-        "is_first": is_first,
-        "content_changed": content_changed,
+        **SnapshotSummary.model_validate(result.snapshot).model_dump(mode="json"),
+        "is_first": result.is_first,
+        "content_changed": result.content_changed,
+        "change": (
+            {
+                "id": str(result.change.id),
+                "is_meaningful": result.change.is_meaningful,
+                "signals": result.change.signals,
+                "category": (
+                    result.change.category.value if result.change.category is not None else None
+                ),
+                "similarity": result.change.similarity,
+                "formatted_diff_lines": format_diff(result.change.structured_diff),
+            }
+            if result.change is not None
+            else None
+        ),
     }
 
 

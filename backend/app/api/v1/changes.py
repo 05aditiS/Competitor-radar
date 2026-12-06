@@ -1,0 +1,156 @@
+import uuid
+from typing import Annotated, Any
+
+from fastapi import APIRouter, Depends, HTTPException, Query, status
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.core.database import get_session
+from app.models.change import Change, ChangeCategory
+from app.models.competitor import Competitor
+from app.schemas.change import ChangeDetail, ChangeFeedItem, ChangeReadStatus
+from app.services.structured import format_diff
+
+router = APIRouter(tags=["changes"])
+
+
+async def _change_feed(
+    session: AsyncSession,
+    *,
+    competitor_id: uuid.UUID | None,
+    category: ChangeCategory | None,
+    meaningful_only: bool,
+    unread_only: bool,
+    limit: int,
+    offset: int,
+) -> list[ChangeFeedItem]:
+    statement = select(Change, Competitor.name).join(
+        Competitor, Competitor.id == Change.competitor_id
+    )
+    if competitor_id is not None:
+        statement = statement.where(Change.competitor_id == competitor_id)
+    if category is not None:
+        statement = statement.where(Change.category == category)
+    if meaningful_only:
+        statement = statement.where(Change.is_meaningful.is_(True))
+    if unread_only:
+        statement = statement.where(Change.is_read.is_(False))
+    result = await session.execute(
+        statement.order_by(Change.detected_at.desc(), Change.id.desc())
+        .limit(limit)
+        .offset(offset)
+    )
+    return [
+        ChangeFeedItem(
+            id=change.id,
+            competitor_id=change.competitor_id,
+            competitor_name=competitor_name,
+            detected_at=change.detected_at,
+            similarity=change.similarity,
+            is_meaningful=change.is_meaningful,
+            signals=change.signals,
+            category=change.category,
+            structured_diff=change.structured_diff,
+            formatted_diff_lines=format_diff(change.structured_diff),
+            is_read=change.is_read,
+        )
+        for change, competitor_name in result.all()
+    ]
+
+
+def _feed_parameters(
+    category: ChangeCategory | None,
+    meaningful_only: bool,
+    unread_only: bool,
+    limit: int,
+    offset: int,
+) -> dict[str, Any]:
+    return {
+        "category": category,
+        "meaningful_only": meaningful_only,
+        "unread_only": unread_only,
+        "limit": limit,
+        "offset": offset,
+    }
+
+
+@router.get("/changes", response_model=list[ChangeFeedItem])
+async def list_changes(
+    competitor_id: uuid.UUID | None = None,
+    category: ChangeCategory | None = None,
+    meaningful_only: bool = True,
+    unread_only: bool = False,
+    limit: Annotated[int, Query(ge=1, le=200)] = 50,
+    offset: Annotated[int, Query(ge=0)] = 0,
+    session: AsyncSession = Depends(get_session),
+) -> list[ChangeFeedItem]:
+    return await _change_feed(
+        session,
+        competitor_id=competitor_id,
+        **_feed_parameters(category, meaningful_only, unread_only, limit, offset),
+    )
+
+
+@router.get("/changes/{change_id}", response_model=ChangeDetail)
+async def get_change(
+    change_id: uuid.UUID,
+    session: AsyncSession = Depends(get_session),
+) -> ChangeDetail:
+    result = await session.execute(
+        select(Change, Competitor.name)
+        .join(Competitor, Competitor.id == Change.competitor_id)
+        .where(Change.id == change_id)
+    )
+    record = result.one_or_none()
+    if record is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Change not found")
+    change, competitor_name = record
+    return ChangeDetail(
+        id=change.id,
+        competitor_id=change.competitor_id,
+        competitor_name=competitor_name,
+        detected_at=change.detected_at,
+        similarity=change.similarity,
+        is_meaningful=change.is_meaningful,
+        signals=change.signals,
+        category=change.category,
+        structured_diff=change.structured_diff,
+        formatted_diff_lines=format_diff(change.structured_diff),
+        is_read=change.is_read,
+        from_snapshot_id=change.from_snapshot_id,
+        to_snapshot_id=change.to_snapshot_id,
+        added_text=change.added_text,
+        removed_text=change.removed_text,
+    )
+
+
+@router.post("/changes/{change_id}/read", response_model=ChangeReadStatus)
+async def mark_change_read(
+    change_id: uuid.UUID,
+    session: AsyncSession = Depends(get_session),
+) -> ChangeReadStatus:
+    change = await session.get(Change, change_id)
+    if change is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Change not found")
+    change.is_read = True
+    await session.commit()
+    return ChangeReadStatus(id=change.id, is_read=change.is_read)
+
+
+@router.get("/competitors/{competitor_id}/changes", response_model=list[ChangeFeedItem])
+async def list_competitor_changes(
+    competitor_id: uuid.UUID,
+    category: ChangeCategory | None = None,
+    meaningful_only: bool = True,
+    unread_only: bool = False,
+    limit: Annotated[int, Query(ge=1, le=200)] = 50,
+    offset: Annotated[int, Query(ge=0)] = 0,
+    session: AsyncSession = Depends(get_session),
+) -> list[ChangeFeedItem]:
+    if await session.get(Competitor, competitor_id) is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Competitor not found")
+    return await _change_feed(
+        session,
+        competitor_id=competitor_id,
+        **_feed_parameters(category, meaningful_only, unread_only, limit, offset),
+    )

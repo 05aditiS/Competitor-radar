@@ -12,6 +12,7 @@ from sqlalchemy.types import Uuid
 from app.core.database import Base
 
 if TYPE_CHECKING:
+    from app.models.change import Change
     from app.models.page_snapshot import PageSnapshot
 
 
@@ -51,4 +52,10 @@ class Competitor(Base):
         cascade="all, delete-orphan",
         passive_deletes=True,
         order_by="PageSnapshot.scraped_at.desc()",
+    )
+    changes: Mapped[list[Change]] = relationship(
+        back_populates="competitor",
+        cascade="all, delete-orphan",
+        passive_deletes=True,
+        order_by="Change.detected_at.desc()",
     )
