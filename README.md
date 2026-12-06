@@ -28,33 +28,72 @@ Competitor Radar is a competitor-intelligence tool that will monitor competitor 
 
 Prerequisites: Python 3.12+, [uv](https://docs.astral.sh/uv/), and Docker with the Compose plugin.
 
-1. Copy `backend/.env.example` to `backend/.env` and adjust values if needed.
-2. Start the local PostgreSQL database:
+1. Copy `backend/.env.example` to `backend/.env`:
+
+   ```sh
+   cp backend/.env.example backend/.env
+   ```
+2. Start PostgreSQL and install the backend dependencies:
 
    ```sh
    docker compose up -d db
+   cd backend
+   uv sync
    ```
 
-3. Install backend dependencies and run the test:
+   On first initialization, Compose creates both the `radar` and `radar_test` databases.
+
+3. Apply the database migration and start the API:
 
    ```sh
    cd backend
-   uv sync
-   uv run pytest
-   ```
-
-4. Start the API locally:
-
-   ```sh
+   uv run alembic upgrade head
    uv run uvicorn app.main:app --reload
    ```
 
-   The health endpoint is available at `http://127.0.0.1:8000/health`.
+   The health endpoint is available at `http://127.0.0.1:8000/health`. Competitor routes are under `/api/v1`.
+
+### API examples
+
+Create a competitor:
+
+```sh
+curl -X POST http://127.0.0.1:8000/api/v1/competitors \
+  -H "Content-Type: application/json" \
+  -d '{"name":"Example competitor","url":"https://example.com","css_selector":"main"}'
+```
+
+Scrape it on demand, using its returned UUID:
+
+```sh
+curl -X POST http://127.0.0.1:8000/api/v1/competitors/{competitor_id}/scrape
+```
+
+List stored snapshot summaries:
+
+```sh
+curl http://127.0.0.1:8000/api/v1/competitors/{competitor_id}/snapshots
+```
+
+Retrieve a snapshot's clean text:
+
+```sh
+curl http://127.0.0.1:8000/api/v1/competitors/{competitor_id}/snapshots/{snapshot_id}
+```
+
+### Tests
+
+Tests use the separate `radar_test` database and mock all website requests. Start the database and ensure the example `TEST_DATABASE_URL` is present in `backend/.env`, then run:
+
+```sh
+cd backend
+uv run pytest
+```
 
 ## Roadmap
 
 - [x] Phase 0: Repo setup and skeleton
-- [ ] Phase 1: Database, competitor CRUD API, static scraper, page snapshots
+- [x] Phase 1: Database, competitor CRUD API, static scraper, page snapshots
 - [ ] Phase 2: Change detection (embeddings, price diff, new-content signal, classifier) and pipeline CLI, with tests
 - [ ] Phase 3: Business profile and local LLM impact scoring (Ollama)
 - [ ] Phase 4: Notion CRM sync, email digest, API-key auth
