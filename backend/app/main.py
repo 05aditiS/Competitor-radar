@@ -1,4 +1,5 @@
 import logging
+from contextlib import asynccontextmanager
 
 import structlog
 from fastapi import FastAPI
@@ -18,7 +19,21 @@ structlog.configure(
     ),
 )
 
-app = FastAPI(title="Competitor Radar")
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    if settings.scheduler_enabled:
+        from app.scheduler import start_scheduler, stop_scheduler
+
+        start_scheduler()
+    try:
+        yield
+    finally:
+        if settings.scheduler_enabled:
+            stop_scheduler()
+
+
+app = FastAPI(title="Competitor Radar", lifespan=lifespan)
 app.include_router(api_router, prefix="/api/v1")
 
 

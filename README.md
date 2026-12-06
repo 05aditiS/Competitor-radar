@@ -18,6 +18,8 @@ Competitor Radar is a competitor-intelligence tool that will monitor competitor 
 | Backend packages and tests | uv, pytest |
 | Database access | SQLAlchemy 2 async, asyncpg |
 | Database | PostgreSQL with pgvector |
+| Change detection | FastEmbed (`BAAI/bge-small-en-v1.5`), pgvector |
+| Optional scheduling | APScheduler |
 | Local impact scoring | Ollama with `llama3.2` |
 | Dashboard | React, Vite, TypeScript, Tailwind CSS v4 |
 | Browser extension | Chrome Manifest V3 |
@@ -90,11 +92,68 @@ cd backend
 uv run pytest
 ```
 
+## How change detection works
+
+Each successful scrape is stored as a snapshot with clean text, a SHA-256 content hash, structured price fields, and a normalized 384-dimensional BGE embedding. Identical hashes create no `Change` record and skip the embedding comparison. Every different hash creates a record, including non-meaningful changes, so filtered changes remain inspectable.
+
+A change is meaningful when any of these independent signals fires:
+
+1. **Semantic:** cosine similarity between snapshot embeddings is below `0.94`.
+2. **Structured:** extracted price fields changed, were added, or were removed.
+3. **New content:** added sentence characters minus removed sentence characters is at least `200`.
+
+Meaningful changes are categorized by nearest-centroid embeddings for pricing, product, hiring, messaging, and leadership. Price diffs override the classifier as `pricing`. The default change feed hides non-meaningful records; use `meaningful_only=false` to inspect them.
+
+The real-model tests measured these cosine similarities for representative cases:
+
+| Case | Similarity | Signal and result |
+| --- | ---: | --- |
+| Identical page | 1.0000 | No change record |
+| Cosmetic date rewording | 1.0000 | Recorded, filtered as non-meaningful |
+| Price drop from $99 to $79 | 1.0000 | Structured price signal; meaningful, `pricing` |
+| New feature paragraph | 0.9984 | New-content signal; meaningful, `product` |
+| New job posting | 0.9952 | New-content signal; meaningful, `hiring` |
+
+These measurements illustrate why semantic similarity alone is insufficient: the price, feature, and job changes all remained above the `0.94` semantic threshold. Structured extraction catches price changes, while the new-content threshold catches substantial additions without surfacing short cosmetic edits.
+
+### Pipeline and change API
+
+Run the pipeline from the backend directory, or trigger it through the API:
+
+```sh
+cd backend
+uv run python -m app.pipeline
+curl -X POST http://127.0.0.1:8000/api/v1/pipeline/run
+```
+
+List meaningful pricing changes, page through all changes, or fetch one competitor's feed:
+
+```sh
+curl "http://127.0.0.1:8000/api/v1/changes?category=pricing"
+curl "http://127.0.0.1:8000/api/v1/changes?meaningful_only=false&limit=50&offset=0"
+curl "http://127.0.0.1:8000/api/v1/competitors/{competitor_id}/changes"
+```
+
+Fetch full change details and mark a change as read:
+
+```sh
+curl http://127.0.0.1:8000/api/v1/changes/{change_id}
+curl -X POST http://127.0.0.1:8000/api/v1/changes/{change_id}/read
+```
+
+Fast tests use a deterministic fake embedder and do not download the model. The marked model tests use the real FastEmbed model and print measured similarities:
+
+```sh
+cd backend
+uv run pytest -m "not model"
+uv run pytest -m model -s
+```
+
 ## Roadmap
 
 - [x] Phase 0: Repo setup and skeleton
 - [x] Phase 1: Database, competitor CRUD API, static scraper, page snapshots
-- [ ] Phase 2: Change detection (embeddings, price diff, new-content signal, classifier) and pipeline CLI, with tests
+- [x] Phase 2: Change detection (embeddings, price diff, new-content signal, classifier) and pipeline CLI, with tests
 - [ ] Phase 3: Business profile and local LLM impact scoring (Ollama)
 - [ ] Phase 4: Notion CRM sync, email digest, API-key auth
 - [ ] Phase 5: React dashboard

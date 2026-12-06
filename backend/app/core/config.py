@@ -10,6 +10,11 @@ class Settings(BaseSettings):
         "Chrome/131.0.0.0 Safari/537.36"
     )
     log_level: str = "INFO"
+    semantic_change_threshold: float = 0.94
+    min_new_content_chars: int = 200
+    classifier_min_confidence: float = 0.5
+    scheduler_enabled: bool = False
+    scrape_interval_minutes: int = 360
 
     model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8")
 

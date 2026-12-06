@@ -2,9 +2,12 @@ from __future__ import annotations
 
 import uuid
 from datetime import datetime
+from typing import Any
 from typing import TYPE_CHECKING
 
+from pgvector.sqlalchemy import Vector
 from sqlalchemy import DateTime, ForeignKey, Integer, String, Text, func
+from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from sqlalchemy.types import Uuid
 
@@ -29,6 +32,8 @@ class PageSnapshot(Base):
     )
     clean_text: Mapped[str] = mapped_column(Text, nullable=False)
     content_hash: Mapped[str] = mapped_column(String(64), nullable=False)
+    embedding: Mapped[list[float] | None] = mapped_column(Vector(384), nullable=True)
+    structured: Mapped[dict[str, Any] | None] = mapped_column(JSONB, nullable=True)
     char_count: Mapped[int] = mapped_column(Integer, nullable=False)
     http_status: Mapped[int] = mapped_column(Integer, nullable=False)
     extraction_method: Mapped[str] = mapped_column(String(32), nullable=False, default="static")
