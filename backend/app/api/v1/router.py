@@ -2,9 +2,11 @@ from fastapi import APIRouter
 
 from app.api.v1.changes import router as changes_router
 from app.api.v1.competitors import router as competitors_router
+from app.api.v1.intelligence import router as intelligence_router
 from app.api.v1.pipeline import router as pipeline_router
 
 router = APIRouter()
 router.include_router(competitors_router)
 router.include_router(changes_router)
 router.include_router(pipeline_router)
+router.include_router(intelligence_router)

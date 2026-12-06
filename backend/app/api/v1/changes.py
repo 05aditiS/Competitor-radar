@@ -1,5 +1,5 @@
 import uuid
-from typing import Annotated, Any
+from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy import select
@@ -23,6 +23,8 @@ async def _change_feed(
     unread_only: bool,
     limit: int,
     offset: int,
+    sort: Literal["newest", "impact"],
+    min_impact: int | None,
 ) -> list[ChangeFeedItem]:
     statement = select(Change, Competitor.name).join(
         Competitor, Competitor.id == Change.competitor_id
@@ -35,8 +37,18 @@ async def _change_feed(
         statement = statement.where(Change.is_meaningful.is_(True))
     if unread_only:
         statement = statement.where(Change.is_read.is_(False))
+    if min_impact is not None:
+        statement = statement.where(Change.impact_score >= min_impact)
+    if sort == "impact":
+        ordering = (
+            Change.impact_score.desc().nullslast(),
+            Change.detected_at.desc(),
+            Change.id.desc(),
+        )
+    else:
+        ordering = (Change.detected_at.desc(), Change.id.desc())
     result = await session.execute(
-        statement.order_by(Change.detected_at.desc(), Change.id.desc())
+        statement.order_by(*ordering)
         .limit(limit)
         .offset(offset)
     )
@@ -53,6 +65,10 @@ async def _change_feed(
             structured_diff=change.structured_diff,
             formatted_diff_lines=format_diff(change.structured_diff),
             is_read=change.is_read,
+            impact_score=change.impact_score,
+            summary=change.summary,
+            recommended_action=change.recommended_action,
+            llm_status=change.llm_status,
         )
         for change, competitor_name in result.all()
     ]
@@ -64,6 +80,8 @@ def _feed_parameters(
     unread_only: bool,
     limit: int,
     offset: int,
+    sort: Literal["newest", "impact"],
+    min_impact: int | None,
 ) -> dict[str, Any]:
     return {
         "category": category,
@@ -71,6 +89,8 @@ def _feed_parameters(
         "unread_only": unread_only,
         "limit": limit,
         "offset": offset,
+        "sort": sort,
+        "min_impact": min_impact,
     }
 
 
@@ -82,12 +102,16 @@ async def list_changes(
     unread_only: bool = False,
     limit: Annotated[int, Query(ge=1, le=200)] = 50,
     offset: Annotated[int, Query(ge=0)] = 0,
+    sort: Literal["newest", "impact"] = "newest",
+    min_impact: Annotated[int | None, Query(ge=1, le=10)] = None,
     session: AsyncSession = Depends(get_session),
 ) -> list[ChangeFeedItem]:
     return await _change_feed(
         session,
         competitor_id=competitor_id,
-        **_feed_parameters(category, meaningful_only, unread_only, limit, offset),
+        **_feed_parameters(
+            category, meaningful_only, unread_only, limit, offset, sort, min_impact
+        ),
     )
 
 
@@ -117,10 +141,20 @@ async def get_change(
         structured_diff=change.structured_diff,
         formatted_diff_lines=format_diff(change.structured_diff),
         is_read=change.is_read,
+        impact_score=change.impact_score,
+        summary=change.summary,
+        recommended_action=change.recommended_action,
+        llm_status=change.llm_status,
         from_snapshot_id=change.from_snapshot_id,
         to_snapshot_id=change.to_snapshot_id,
         added_text=change.added_text,
         removed_text=change.removed_text,
+        impact_justification=change.impact_justification,
+        detector_category=change.detector_category,
+        llm_error=change.llm_error,
+        llm_attempts=change.llm_attempts,
+        llm_model=change.llm_model,
+        enriched_at=change.enriched_at,
     )
 
 
@@ -145,6 +179,8 @@ async def list_competitor_changes(
     unread_only: bool = False,
     limit: Annotated[int, Query(ge=1, le=200)] = 50,
     offset: Annotated[int, Query(ge=0)] = 0,
+    sort: Literal["newest", "impact"] = "newest",
+    min_impact: Annotated[int | None, Query(ge=1, le=10)] = None,
     session: AsyncSession = Depends(get_session),
 ) -> list[ChangeFeedItem]:
     if await session.get(Competitor, competitor_id) is None:
@@ -152,5 +188,7 @@ async def list_competitor_changes(
     return await _change_feed(
         session,
         competitor_id=competitor_id,
-        **_feed_parameters(category, meaningful_only, unread_only, limit, offset),
+        **_feed_parameters(
+            category, meaningful_only, unread_only, limit, offset, sort, min_impact
+        ),
     )

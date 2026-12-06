@@ -126,10 +126,11 @@ uv run python -m app.pipeline
 curl -X POST http://127.0.0.1:8000/api/v1/pipeline/run
 ```
 
-List meaningful pricing changes, page through all changes, or fetch one competitor's feed:
+List meaningful pricing changes, sort by impact, filter by a minimum impact score, page through all changes, or fetch one competitor's feed:
 
 ```sh
 curl "http://127.0.0.1:8000/api/v1/changes?category=pricing"
+curl "http://127.0.0.1:8000/api/v1/changes?sort=impact&min_impact=7"
 curl "http://127.0.0.1:8000/api/v1/changes?meaningful_only=false&limit=50&offset=0"
 curl "http://127.0.0.1:8000/api/v1/competitors/{competitor_id}/changes"
 ```
@@ -145,8 +146,47 @@ Fast tests use a deterministic fake embedder and do not download the model. The 
 
 ```sh
 cd backend
-uv run pytest -m "not model"
+uv run pytest -m "not model and not llm"
 uv run pytest -m model -s
+uv run pytest -m llm -s
+```
+
+## Local LLM
+
+Phase 3 uses Ollama with `llama3.2` to write an intelligence card for every meaningful change and a strategic thesis after at least two changes have been enriched. The pulled `llama3.2:latest` Q4_K_M model occupied 2.0 GB on disk on the development machine. Allow at least 4 GB of free RAM while it is running; 8 GB of total system RAM is recommended alongside the API and database.
+
+Install and start [Ollama](https://ollama.com/download), then pull the model:
+
+```sh
+ollama pull llama3.2
+ollama list
+curl http://localhost:11434/api/tags
+```
+
+Configure these values in `backend/.env` as needed: `LLM_ENABLED` (default `true`), `OLLAMA_HOST` (default `http://localhost:11434`), `LLM_MODEL` (default `llama3.2`), `LLM_TIMEOUT_SECONDS` (default `120`), `LLM_MAX_ATTEMPTS` (default `3`), and `LLM_TEMPERATURE` (default `0.2`). Set `LLM_ENABLED=false` when running where Ollama is unavailable.
+
+The score is relative to the saved business profile, not a universal measure of a competitor's importance: unrelated products and customers should score 1–2, minor overlaps 3–4, changes worth watching 5–6, direct effects on our customers or pricing 7–8, and urgent threats 9–10. This comparison helps keep a striking but irrelevant competitor announcement below a less dramatic change that directly targets our customers.
+
+Set or read the singleton business profile:
+
+```sh
+curl http://127.0.0.1:8000/api/v1/profile
+curl -X PUT http://127.0.0.1:8000/api/v1/profile \
+  -H "Content-Type: application/json" \
+  -d '{"company_name":"Ledgerly","product":"Accounting software","customers":"Small-business finance teams","price_point":"$40/month","differentiators":"Automated bookkeeping and reconciliation"}'
+```
+
+Each change card includes its impact score, summary, recommendation, and LLM status. Use `POST /api/v1/changes/{change_id}/enrich` to rescore one change; competitor theses are available at `GET /api/v1/competitors/{competitor_id}/thesis` and can be regenerated with `POST /api/v1/competitors/{competitor_id}/thesis/refresh`. `GET /api/v1/llm/status` reports whether Ollama is reachable and the configured model is present.
+
+On this machine, the full live `llama3.2` test scored the invoice-matching announcement 7/10 for accounting software and 1/10 for pet-food delivery. The two scoring calls averaged **35.18 seconds per change**; generating a thesis from three related changes took 23.91 seconds. All three calls averaged **31.42 seconds per call**. These timings are one local run and include model/runtime effects.
+
+Run the fast fake-client tests separately, the real Ollama tests, or the full suite:
+
+```sh
+cd backend
+uv run pytest -m "not llm"
+uv run pytest -m llm -s
+uv run pytest -q -s
 ```
 
 ## Roadmap
@@ -154,7 +194,7 @@ uv run pytest -m model -s
 - [x] Phase 0: Repo setup and skeleton
 - [x] Phase 1: Database, competitor CRUD API, static scraper, page snapshots
 - [x] Phase 2: Change detection (embeddings, price diff, new-content signal, classifier) and pipeline CLI, with tests
-- [ ] Phase 3: Business profile and local LLM impact scoring (Ollama)
+- [x] Phase 3: Business profile and local LLM impact scoring (Ollama)
 - [ ] Phase 4: Notion CRM sync, email digest, API-key auth
 - [ ] Phase 5: React dashboard
 - [ ] Phase 6: Chrome extension

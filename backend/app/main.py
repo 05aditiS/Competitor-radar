@@ -31,6 +31,9 @@ async def lifespan(app: FastAPI):
     finally:
         if settings.scheduler_enabled:
             stop_scheduler()
+        from app.services.llm import close_llm_client
+
+        await close_llm_client()
 
 
 app = FastAPI(title="Competitor Radar", lifespan=lifespan)

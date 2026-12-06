@@ -5,7 +5,7 @@ import uuid
 from datetime import datetime
 from typing import Any
 
-from sqlalchemy import Boolean, DateTime, Enum, Float, ForeignKey, Text, func
+from sqlalchemy import Boolean, DateTime, Enum, Float, ForeignKey, String, Text, func
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from sqlalchemy.types import Uuid
@@ -20,6 +20,13 @@ class ChangeCategory(str, enum.Enum):
     MESSAGING = "messaging"
     LEADERSHIP = "leadership"
     OTHER = "other"
+
+
+class LLMStatus(str, enum.Enum):
+    PENDING = "pending"
+    DONE = "done"
+    FAILED = "failed"
+    SKIPPED = "skipped"
 
 
 class Change(Base):
@@ -56,6 +63,33 @@ class Change(Base):
         ),
         nullable=True,
     )
+    detector_category: Mapped[ChangeCategory | None] = mapped_column(
+        Enum(
+            ChangeCategory,
+            name="change_category",
+            values_callable=lambda members: [member.value for member in members],
+        ),
+        nullable=True,
+    )
+    summary: Mapped[str | None] = mapped_column(Text, nullable=True)
+    impact_score: Mapped[int | None] = mapped_column(nullable=True)
+    impact_justification: Mapped[str | None] = mapped_column(Text, nullable=True)
+    recommended_action: Mapped[str | None] = mapped_column(Text, nullable=True)
+    llm_status: Mapped[LLMStatus] = mapped_column(
+        Enum(
+            LLMStatus,
+            name="llm_status",
+            values_callable=lambda members: [member.value for member in members],
+        ),
+        nullable=False,
+        default=LLMStatus.PENDING,
+        server_default=LLMStatus.PENDING.value,
+        index=True,
+    )
+    llm_error: Mapped[str | None] = mapped_column(Text, nullable=True)
+    llm_attempts: Mapped[int] = mapped_column(nullable=False, default=0, server_default="0")
+    llm_model: Mapped[str | None] = mapped_column(String(128), nullable=True)
+    enriched_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     structured_diff: Mapped[dict[str, Any] | None] = mapped_column(JSONB, nullable=True)
     added_text: Mapped[str] = mapped_column(Text, nullable=False, default="")
     removed_text: Mapped[str] = mapped_column(Text, nullable=False, default="")

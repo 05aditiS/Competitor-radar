@@ -6,7 +6,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
-from app.models.change import Change, ChangeCategory
+from app.models.change import Change, ChangeCategory, LLMStatus
 from app.models.competitor import Competitor, CompetitorStatus
 from app.models.page_snapshot import PageSnapshot
 from app.services.classifier import changed_text, classify_change
@@ -101,6 +101,8 @@ async def ingest(session: AsyncSession, competitor: Competitor) -> IngestResult:
             is_meaningful=is_meaningful,
             signals=signals,
             category=category,
+            detector_category=category,
+            llm_status=LLMStatus.PENDING if is_meaningful else LLMStatus.SKIPPED,
             structured_diff=structured_diff,
             added_text=added_text[:4000],
             removed_text=removed_text[:4000],
