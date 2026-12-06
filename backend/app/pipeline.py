@@ -6,8 +6,10 @@ from sqlalchemy import select
 
 from app.core.database import SessionFactory
 from app.models.competitor import Competitor, CompetitorStatus
+from app.services.enrich import enrich_pending
 from app.services.ingest import ingest
 from app.services.scraper import ScrapeError
+from app.services.thesis import generate_pending_theses
 
 logger = structlog.get_logger(__name__)
 
@@ -29,6 +31,9 @@ async def run_pipeline() -> dict[str, int]:
         "changes": 0,
         "meaningful": 0,
         "filtered": 0,
+        "scored": 0,
+        "llm_errors": 0,
+        "theses": 0,
     }
     for competitor_id in competitor_ids:
         try:
@@ -49,6 +54,13 @@ async def run_pipeline() -> dict[str, int]:
         except Exception:
             stats["errors"] += 1
             logger.exception("pipeline_competitor_failed", competitor_id=str(competitor_id))
+
+    async with SessionFactory() as session:
+        enrichment = await enrich_pending(session)
+        theses = await generate_pending_theses(session)
+    stats["scored"] = enrichment["scored"]
+    stats["llm_errors"] = enrichment["llm_errors"] + theses["llm_errors"]
+    stats["theses"] = theses["theses"]
 
     logger.info("pipeline_completed", **stats)
     return stats

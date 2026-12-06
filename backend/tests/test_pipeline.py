@@ -45,4 +45,7 @@ async def test_pipeline_continues_after_one_competitor_scrape_fails(
         "changes": 0,
         "meaningful": 0,
         "filtered": 0,
+        "scored": 0,
+        "llm_errors": 0,
+        "theses": 0,
     }

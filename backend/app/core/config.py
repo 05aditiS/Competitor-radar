@@ -15,6 +15,12 @@ class Settings(BaseSettings):
     classifier_min_confidence: float = 0.5
     scheduler_enabled: bool = False
     scrape_interval_minutes: int = 360
+    llm_enabled: bool = True
+    ollama_host: str = "http://localhost:11434"
+    llm_model: str = "llama3.2"
+    llm_timeout_seconds: float = 120
+    llm_max_attempts: int = 3
+    llm_temperature: float = 0.2
 
     model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8")
 

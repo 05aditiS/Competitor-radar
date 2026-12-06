@@ -4,7 +4,7 @@ from typing import Any
 
 from pydantic import BaseModel
 
-from app.models.change import ChangeCategory
+from app.models.change import ChangeCategory, LLMStatus
 
 
 class ChangeFeedItem(BaseModel):
@@ -19,6 +19,10 @@ class ChangeFeedItem(BaseModel):
     structured_diff: dict[str, Any] | None
     formatted_diff_lines: list[str]
     is_read: bool
+    impact_score: int | None
+    summary: str | None
+    recommended_action: str | None
+    llm_status: LLMStatus
 
 
 class ChangeDetail(ChangeFeedItem):
@@ -26,6 +30,12 @@ class ChangeDetail(ChangeFeedItem):
     to_snapshot_id: uuid.UUID
     added_text: str
     removed_text: str
+    impact_justification: str | None
+    detector_category: ChangeCategory | None
+    llm_error: str | None
+    llm_attempts: int
+    llm_model: str | None
+    enriched_at: datetime | None
 
 
 class ChangeReadStatus(BaseModel):
