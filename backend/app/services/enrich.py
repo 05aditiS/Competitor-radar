@@ -5,7 +5,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
-from app.models.change import Change, LLMStatus
+from app.models.change import Change, CRMStatus, LLMStatus
 from app.models.competitor import Competitor
 from app.models.profile import BusinessProfile
 from app.services.llm import LLMClient, score_change
@@ -36,6 +36,8 @@ async def enrich_one(
     llm_client: LLMClient | None = None,
 ) -> bool:
     change.llm_attempts += 1
+    change.crm_status = CRMStatus.PENDING
+    change.crm_error = None
     try:
         result = await score_change(profile, competitor, change, llm_client=llm_client)
     except Exception as error:

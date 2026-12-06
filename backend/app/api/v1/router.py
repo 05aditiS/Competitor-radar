@@ -1,11 +1,12 @@
-from fastapi import APIRouter
+from fastapi import APIRouter, Depends
 
 from app.api.v1.changes import router as changes_router
 from app.api.v1.competitors import router as competitors_router
 from app.api.v1.intelligence import router as intelligence_router
 from app.api.v1.pipeline import router as pipeline_router
+from app.core.security import require_api_key
 
-router = APIRouter()
+router = APIRouter(dependencies=[Depends(require_api_key)])
 router.include_router(competitors_router)
 router.include_router(changes_router)
 router.include_router(pipeline_router)

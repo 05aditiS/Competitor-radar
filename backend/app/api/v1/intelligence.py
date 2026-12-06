@@ -1,6 +1,7 @@
 import uuid
 
 from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi.responses import HTMLResponse
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
@@ -18,8 +19,39 @@ from app.schemas.profile import BusinessProfileRead, BusinessProfileUpdate
 from app.services.enrich import PROFILE_ID, enrich_one, get_business_profile
 from app.services.llm import check_ollama
 from app.services.thesis import generate_thesis
+from app.services.crm import crm_status as get_crm_status, crm_sync_pending
+from app.services.digest import build_digest, send_digest
 
 router = APIRouter(tags=["business profile", "intelligence"])
+
+
+@router.get("/crm/status")
+async def crm_status_endpoint(
+    session: AsyncSession = Depends(get_session),
+) -> dict[str, object]:
+    return await get_crm_status(session)
+
+
+@router.post("/crm/sync")
+async def crm_sync_endpoint(
+    session: AsyncSession = Depends(get_session),
+) -> dict[str, int]:
+    return await crm_sync_pending(session)
+
+
+@router.get("/digest/preview", response_class=HTMLResponse)
+async def digest_preview(
+    session: AsyncSession = Depends(get_session),
+) -> HTMLResponse:
+    digest = await build_digest(session)
+    return HTMLResponse(content=str(digest["html"]))
+
+
+@router.post("/digest/send")
+async def digest_send(
+    session: AsyncSession = Depends(get_session),
+) -> dict[str, object]:
+    return await send_digest(session)
 
 
 @router.get("/profile", response_model=BusinessProfileRead)

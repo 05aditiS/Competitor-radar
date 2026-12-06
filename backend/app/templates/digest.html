@@ -1,0 +1,50 @@
+<!doctype html>
+<html>
+  <body style="margin:0;background:#f4f6f8;font-family:Arial,sans-serif;color:#172033;">
+    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:#f4f6f8;">
+      <tr><td align="center" style="padding:24px;">
+        <table role="presentation" width="600" cellspacing="0" cellpadding="0" style="max-width:600px;background:#ffffff;border-radius:8px;">
+          <tr><td style="padding:24px;border-bottom:1px solid #e5e7eb;">
+            <h1 style="margin:0;font-size:24px;">Competitor Radar Digest</h1>
+          </td></tr>
+          {% if highlights %}
+          <tr><td style="padding:24px;">
+            <h2 style="font-size:18px;">Top highlights</h2>
+            {% for item in highlights %}
+            <div style="padding:12px 0;border-bottom:1px solid #e5e7eb;">
+              <span style="display:inline-block;padding:3px 8px;border-radius:12px;font-weight:bold;{{ item.badge_style }}">{{ item.impact_score }}/10</span>
+              <strong>{{ item.competitor }}</strong>
+              <p style="margin:6px 0;">{{ item.summary }}</p>
+              <p style="margin:6px 0;color:#475569;">Action: {{ item.recommended_action }}</p>
+            </div>
+            {% endfor %}
+          </td></tr>
+          {% endif %}
+          {% for group in groups %}
+          <tr><td style="padding:24px;border-top:1px solid #e5e7eb;">
+            <h2 style="margin:0 0 6px;font-size:19px;">{{ group.competitor }}</h2>
+            {% if group.thesis %}<p style="margin:0 0 14px;color:#475569;"><strong>Thesis:</strong> {{ group.thesis }}</p>{% endif %}
+            {% for item in group.changes %}
+            <div style="padding:12px 0;border-bottom:1px solid #eef0f2;">
+              <span style="display:inline-block;padding:3px 8px;border-radius:12px;font-weight:bold;{{ item.badge_style }}">{{ item.impact_score }}/10</span>
+              <span style="margin-left:6px;color:#475569;">{{ item.category }}</span>
+              <p style="margin:8px 0;">{{ item.summary }}</p>
+              <p style="margin:6px 0;">{{ item.recommended_action }}</p>
+              {% for line in item.price_diff %}
+              <p style="margin:4px 0;color:#475569;">Price change: {{ line }}</p>
+              {% endfor %}
+              <a href="{{ public_base_url }}/api/v1/changes/{{ item.change_id }}" style="color:#2563eb;">View change</a>
+            </div>
+            {% endfor %}
+          </td></tr>
+          {% endfor %}
+        </table>
+      </td></tr>
+    </table>
+    <style>
+      .impact-grey { background:#e5e7eb;color:#374151; }
+      .impact-amber { background:#fef3c7;color:#92400e; }
+      .impact-red { background:#fee2e2;color:#991b1b; }
+    </style>
+  </body>
+</html>
