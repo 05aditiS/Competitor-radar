@@ -189,13 +189,59 @@ uv run pytest -m llm -s
 uv run pytest -q -s
 ```
 
+## Notion CRM
+
+Create a Notion integration, then share the parent page that should contain the database with that integration:
+
+1. Open Notion Integrations and create an internal integration.
+2. Copy the integration secret to `NOTION_TOKEN`.
+3. Copy the parent page ID to `NOTION_PARENT_PAGE_ID` for the setup script.
+4. Run `uv run python scripts/setup_notion.py` from `backend/`.
+5. Put the printed database ID in `NOTION_DATABASE_ID`.
+
+```sh
+cd backend
+NOTION_TOKEN=secret_xxx NOTION_PARENT_PAGE_ID=xxxxxxxx uv run python scripts/setup_notion.py
+```
+
+CRM sync is skipped cleanly when `NOTION_TOKEN` or `NOTION_DATABASE_ID` is missing. Synchronize now with `POST /api/v1/crm/sync`; inspect counts with `GET /api/v1/crm/status`.
+
+## Digest email
+
+The digest is rendered with Jinja2 and sent through SMTP. For Gmail, create an app password for the Google account, then use that app password rather than the account password:
+
+```sh
+SMTP_HOST=smtp.gmail.com
+SMTP_PORT=587
+SMTP_USER=you@gmail.com
+SMTP_PASSWORD=your-app-password
+SMTP_FROM=you@gmail.com
+DIGEST_TO=you@example.com,team@example.com
+DIGEST_FREQUENCY=daily
+DIGEST_MIN_IMPACT=1
+PUBLIC_BASE_URL=http://localhost:8000
+```
+
+Preview the browser HTML without sending or updating digest state at `http://127.0.0.1:8000/api/v1/digest/preview`. Send it now with `POST /api/v1/digest/send`, or run the scheduled CLI command:
+
+```sh
+cd backend
+uv run python -m app.digest
+```
+
+Digest sending is suppressed when no qualifying changes exist and reports `not_configured` when SMTP or recipients are missing.
+
+## Authentication
+
+Set `API_KEY` to require `X-API-Key` on every `/api/v1/*` route. `/health` remains public. Leave `API_KEY` empty to disable authentication. Chrome extension origins are allowed through CORS together with the configured `CORS_ORIGINS` list.
+
 ## Roadmap
 
 - [x] Phase 0: Repo setup and skeleton
 - [x] Phase 1: Database, competitor CRUD API, static scraper, page snapshots
 - [x] Phase 2: Change detection (embeddings, price diff, new-content signal, classifier) and pipeline CLI, with tests
 - [x] Phase 3: Business profile and local LLM impact scoring (Ollama)
-- [ ] Phase 4: Notion CRM sync, email digest, API-key auth
+- [x] Phase 4: Notion CRM sync, email digest, API-key auth
 - [ ] Phase 5: React dashboard
 - [ ] Phase 6: Chrome extension
 - [ ] Phase 7: Docker build and deployment (Hugging Face Space, Neon Postgres, GitHub Actions cron)

@@ -2,7 +2,7 @@ import uuid
 from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
-from sqlalchemy import select
+from sqlalchemy import func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.database import get_session
@@ -12,6 +12,36 @@ from app.schemas.change import ChangeDetail, ChangeFeedItem, ChangeReadStatus
 from app.services.structured import format_diff
 
 router = APIRouter(tags=["changes"])
+
+
+@router.get("/changes/unread-count")
+async def unread_change_count(
+    session: AsyncSession = Depends(get_session),
+) -> dict[str, int]:
+    return {
+        "count": (
+            await session.scalar(
+                select(func.count(Change.id)).where(
+                    Change.is_meaningful.is_(True),
+                    Change.is_read.is_(False),
+                )
+            )
+        )
+        or 0
+    }
+
+
+@router.post("/changes/read-all")
+async def read_all_changes(
+    session: AsyncSession = Depends(get_session),
+) -> dict[str, int]:
+    result = await session.execute(
+        update(Change)
+        .where(Change.is_read.is_(False))
+        .values(is_read=True)
+    )
+    await session.commit()
+    return {"count": result.rowcount or 0}
 
 
 async def _change_feed(

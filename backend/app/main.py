@@ -3,6 +3,7 @@ from contextlib import asynccontextmanager
 
 import structlog
 from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
 
 from app.api.v1.router import router as api_router
 from app.core.config import settings
@@ -37,6 +38,19 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(title="Competitor Radar", lifespan=lifespan)
+cors_origins = [
+    origin.strip()
+    for origin in settings.cors_origins.split(",")
+    if origin.strip()
+]
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=cors_origins,
+    allow_origin_regex=r"^chrome-extension://[A-Za-z0-9_-]+$",
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["X-API-Key", "Content-Type", "Authorization"],
+)
 app.include_router(api_router, prefix="/api/v1")
 
 

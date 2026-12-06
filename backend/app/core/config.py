@@ -21,6 +21,19 @@ class Settings(BaseSettings):
     llm_timeout_seconds: float = 120
     llm_max_attempts: int = 3
     llm_temperature: float = 0.2
+    notion_token: str = ""
+    notion_database_id: str = ""
+    smtp_host: str = ""
+    smtp_port: int = 587
+    smtp_user: str = ""
+    smtp_password: str = ""
+    smtp_from: str = ""
+    digest_to: str = ""
+    digest_frequency: str = "daily"
+    digest_min_impact: int = 1
+    api_key: str = ""
+    cors_origins: str = "http://localhost:5173"
+    public_base_url: str = "http://localhost:8000"
 
     model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8")
 

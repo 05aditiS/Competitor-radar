@@ -7,6 +7,7 @@ from sqlalchemy import select
 from app.core.database import SessionFactory
 from app.models.competitor import Competitor, CompetitorStatus
 from app.services.enrich import enrich_pending
+from app.services.crm import crm_sync_pending
 from app.services.ingest import ingest
 from app.services.scraper import ScrapeError
 from app.services.thesis import generate_pending_theses
@@ -34,6 +35,8 @@ async def run_pipeline() -> dict[str, int]:
         "scored": 0,
         "llm_errors": 0,
         "theses": 0,
+        "synced": 0,
+        "crm_failed": 0,
     }
     for competitor_id in competitor_ids:
         try:
@@ -58,9 +61,12 @@ async def run_pipeline() -> dict[str, int]:
     async with SessionFactory() as session:
         enrichment = await enrich_pending(session)
         theses = await generate_pending_theses(session)
+        crm = await crm_sync_pending(session)
     stats["scored"] = enrichment["scored"]
     stats["llm_errors"] = enrichment["llm_errors"] + theses["llm_errors"]
     stats["theses"] = theses["theses"]
+    stats["synced"] = crm["synced"]
+    stats["crm_failed"] = crm["crm_failed"]
 
     logger.info("pipeline_completed", **stats)
     return stats
