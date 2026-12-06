@@ -1,4 +1,5 @@
 import hashlib
+import re
 from dataclasses import dataclass
 
 import httpx
@@ -59,7 +60,11 @@ def extract_main_text(html: str, url: str, http_status: int = 200) -> ScrapedCon
         clean_text = body.text(separator=" ", strip=True) if body else parser.text(
             separator=" ", strip=True
         )
-    normalized_text = " ".join(clean_text.split())
+    normalized_text = "\n".join(
+        line
+        for raw_line in clean_text.splitlines()
+        if (line := re.sub(r"[ \t]+", " ", raw_line).strip())
+    )
     return ScrapedContent(
         clean_text=normalized_text,
         content_hash=hashlib.sha256(normalized_text.encode("utf-8")).hexdigest(),

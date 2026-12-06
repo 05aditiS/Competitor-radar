@@ -6,6 +6,7 @@ from dotenv import dotenv_values
 from httpx import ASGITransport, AsyncClient
 from sqlalchemy.engine import make_url
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
+from sqlalchemy import text
 
 from app.core.database import Base, get_session
 from app.main import app
@@ -23,6 +24,7 @@ async def client() -> AsyncIterator[AsyncClient]:
     test_engine = create_async_engine(database_url)
     async with test_engine.begin() as connection:
         await connection.run_sync(Base.metadata.drop_all)
+        await connection.execute(text("CREATE EXTENSION IF NOT EXISTS vector"))
         await connection.run_sync(Base.metadata.create_all)
     test_sessions = async_sessionmaker(test_engine, expire_on_commit=False)
 
