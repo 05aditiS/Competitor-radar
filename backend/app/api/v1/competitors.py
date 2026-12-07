@@ -52,9 +52,10 @@ async def create_competitor(
 
 @router.get("", response_model=list[CompetitorListItem])
 async def list_competitors(
+    url: str | None = None,
     session: AsyncSession = Depends(get_session),
 ) -> list[CompetitorListItem]:
-    result = await session.execute(
+    statement = (
         select(
             Competitor,
             func.count(func.distinct(PageSnapshot.id)).label("snapshot_count"),
@@ -65,6 +66,9 @@ async def list_competitors(
         .group_by(Competitor.id)
         .order_by(Competitor.created_at.desc(), Competitor.id.desc())
     )
+    if url is not None:
+        statement = statement.where(Competitor.url == url)
+    result = await session.execute(statement)
     return [
         CompetitorListItem(
             **CompetitorRead.model_validate(competitor).model_dump(),
