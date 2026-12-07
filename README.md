@@ -35,7 +35,7 @@ Prerequisites: Python 3.12+, [uv](https://docs.astral.sh/uv/), and Docker with t
    ```sh
    cp backend/.env.example backend/.env
    ```
-2. Start PostgreSQL and install the backend dependencies:
+2. Start PostgreSQL and install the backend dependencies. The Compose database is published on host port `5433` (container port `5432`) to avoid conflicts with PostgreSQL already installed on Windows:
 
    ```sh
    docker compose up -d db
@@ -43,7 +43,7 @@ Prerequisites: Python 3.12+, [uv](https://docs.astral.sh/uv/), and Docker with t
    uv sync
    ```
 
-   On first initialization, Compose creates both the `radar` and `radar_test` databases.
+   On first initialization, Compose creates both the `radar` and `radar_test` databases. The example `DATABASE_URL` and `TEST_DATABASE_URL` already use `localhost:5433`.
 
 3. Apply the database migration and start the API:
 
@@ -54,6 +54,16 @@ Prerequisites: Python 3.12+, [uv](https://docs.astral.sh/uv/), and Docker with t
    ```
 
    The health endpoint is available at `http://127.0.0.1:8000/health`. Competitor routes are under `/api/v1`.
+
+### Troubleshooting database connections
+
+If `uv run alembic upgrade head` reports `password authentication failed for user "radar"`, a local PostgreSQL service may already be listening on port `5432`, causing the backend to connect to that service instead of the Docker database. Check with PowerShell:
+
+```powershell
+netstat -ano | findstr :5432
+```
+
+This project publishes Docker PostgreSQL on host port `5433` to avoid that clash, while PostgreSQL inside the container continues to use port `5432`. Keep the connection URLs in `backend/.env` pointed at `localhost:5433`.
 
 ### API examples
 

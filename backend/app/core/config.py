@@ -4,7 +4,8 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 class Settings(BaseSettings):
-    database_url: str = "postgresql+asyncpg://radar:radar@localhost:5432/radar"
+    database_url: str = "postgresql+asyncpg://radar:radar@localhost:5433/radar"
+    test_database_url: str | None = None
     request_timeout_seconds: float = 20
     scraper_user_agent: str = (
         "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
