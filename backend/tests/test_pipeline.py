@@ -51,3 +51,6 @@ async def test_pipeline_continues_after_one_competitor_scrape_fails(
         "synced": 0,
         "crm_failed": 0,
     }
+    dashboard = await client.get("/api/v1/stats")
+    assert dashboard.status_code == 200
+    assert dashboard.json()["last_pipeline_run_at"] is not None
