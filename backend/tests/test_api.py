@@ -81,6 +81,24 @@ async def test_duplicate_url_and_invalid_url(client: httpx.AsyncClient) -> None:
 
 
 @pytest.mark.asyncio
+async def test_competitor_list_filters_by_exact_url(client: httpx.AsyncClient) -> None:
+    await create_competitor(client, name="First")
+    await create_competitor(
+        client,
+        name="Second",
+        url="https://another.test/path",
+    )
+
+    exact = await client.get(BASE, params={"url": PAGE_URL})
+    different_path = await client.get(BASE, params={"url": "https://competitor.test/other"})
+
+    assert exact.status_code == 200
+    assert [item["name"] for item in exact.json()] == ["First"]
+    assert different_path.status_code == 200
+    assert different_path.json() == []
+
+
+@pytest.mark.asyncio
 async def test_scrape_strips_boilerplate_and_css_selector_limits_content(
     client: httpx.AsyncClient,
 ) -> None:

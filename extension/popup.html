@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Competitor Radar</title>
+    <link rel="stylesheet" href="styles.css">
+    <script type="module" src="popup.js"></script>
+  </head>
+  <body class="popup-page">
+    <main class="popup-shell">
+      <header class="popup-header">
+        <a class="brand" id="dashboard-link" href="http://localhost:5173/">
+          <span class="brand-mark">R</span><span>Competitor <strong>Radar</strong></span>
+        </a>
+        <a class="settings-link" id="options-link" href="#">Settings</a>
+      </header>
+      <section id="setup-message" class="setup-message" hidden>
+        <p id="setup-copy">Connect your backend to use the extension.</p>
+        <button id="open-options" class="button button-secondary" type="button">Open settings</button>
+      </section>
+      <section id="popup-content" hidden>
+        <div id="already-monitored" class="already-monitored" role="status" hidden></div>
+        <form id="competitor-form" class="popup-form">
+          <label for="competitor-name">Competitor name</label>
+          <input id="competitor-name" name="name" required maxlength="255">
+          <label for="competitor-url">Page URL</label>
+          <input id="competitor-url" name="url" type="url" required>
+          <label for="css-selector">CSS selector <span class="optional">(optional)</span></label>
+          <div class="selector-row">
+            <input id="css-selector" name="css_selector" maxlength="512" placeholder="main, article, .pricing">
+            <button id="pick-element" class="button button-secondary" type="button">Pick element</button>
+          </div>
+          <label class="checkbox-label">
+            <input id="scrape-now" type="checkbox" checked>
+            <span>Scrape now</span>
+          </label>
+          <button id="add-competitor" class="button button-primary full-width" type="submit">Add competitor</button>
+        </form>
+        <p id="popup-status" class="status-message" role="status" aria-live="polite"></p>
+        <section class="recent-section">
+          <div class="recent-heading"><h2>High-impact unread</h2><span id="unread-count" class="count-pill">0</span></div>
+          <div id="recent-changes" class="recent-list"></div>
+        </section>
+        <footer class="popup-footer">
+          <a id="open-dashboard" href="http://localhost:5173/" target="_blank" rel="noreferrer">Open dashboard</a>
+          <button id="mark-all-read" type="button" class="text-button">Mark all read</button>
+        </footer>
+      </section>
+    </main>
+  </body>
+</html>

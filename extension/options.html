@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Competitor Radar settings</title>
+    <link rel="stylesheet" href="styles.css">
+    <script type="module" src="options.js"></script>
+  </head>
+  <body class="options-page">
+    <main class="options-shell">
+      <a class="brand" href="http://localhost:5173/">
+        <span class="brand-mark">R</span>
+        <span>Competitor <strong>Radar</strong></span>
+      </a>
+      <section class="panel options-panel">
+        <p class="eyebrow">Browser extension</p>
+        <h1>Connection settings</h1>
+        <p class="description">Connect this extension to your Competitor Radar backend.</p>
+        <form id="settings-form">
+          <label for="backend-url">Backend URL</label>
+          <input id="backend-url" name="backendUrl" type="url" required placeholder="http://localhost:8000" autocomplete="url">
+          <label for="api-key">API key <span class="optional">(optional)</span></label>
+          <input id="api-key" name="apiKey" type="password" autocomplete="off" placeholder="X-API-Key">
+          <label for="dashboard-url">Dashboard URL</label>
+          <input id="dashboard-url" name="dashboardUrl" type="url" required placeholder="http://localhost:5173" autocomplete="url">
+          <p class="help">For a remote backend, use HTTPS. The extension requests permission only for that backend origin.</p>
+          <button class="button button-primary" type="submit">Save &amp; test connection</button>
+        </form>
+        <p id="connection-status" class="status-message" role="status" aria-live="polite"></p>
+      </section>
+    </main>
+  </body>
+</html>

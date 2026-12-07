@@ -253,6 +253,8 @@ npm run dev
 
 Open `http://localhost:5173`. Vite proxies `/api` requests to `http://localhost:8000`; no CORS setup is needed in development. If `API_KEY` is configured, save it in Settings. The dashboard includes an onboarding business profile, overview and threat cards, a filterable change feed, competitor management and detail pages with theses and snapshots, plus LLM, Notion, and digest settings.
 
+The dashboard code is organized into individual pages and shared components under `frontend/src/pages/` and `frontend/src/components/`.
+
 To populate a local database with deterministic example data, run this from `backend/` after applying migrations:
 
 ```sh
@@ -271,6 +273,10 @@ npm run build
 
 The resulting `frontend/dist` is served by FastAPI from the same origin at `http://localhost:8000`, including client-side routes. Set `FRONTEND_DIST` if the build output is located elsewhere.
 
+## Chrome extension
+
+The no-build-step Manifest V3 extension adds the current browser page as a competitor, optionally picks a page element to monitor, and shows unread high-impact changes. Follow the [extension setup and usage guide](extension/README.md) to load it unpacked and configure its backend connection.
+
 ## Authentication
 
 Set `API_KEY` to require `X-API-Key` on every `/api/v1/*` route. `/health` remains public. Leave `API_KEY` empty to disable authentication. Chrome extension origins are allowed through CORS together with the configured `CORS_ORIGINS` list.
@@ -283,5 +289,5 @@ Set `API_KEY` to require `X-API-Key` on every `/api/v1/*` route. `/health` remai
 - [x] Phase 3: Business profile and local LLM impact scoring (Ollama)
 - [x] Phase 4: Notion CRM sync, email digest, API-key auth
 - [x] Phase 5: React dashboard
-- [ ] Phase 6: Chrome extension
+- [x] Phase 6: Chrome extension
 - [ ] Phase 7: Docker build and deployment (Hugging Face Space, Neon Postgres, GitHub Actions cron)
