@@ -5,6 +5,7 @@ import { StatusBadge } from "../components/Badges";
 import { ConfirmDialog } from "../components/Modal";
 import { EmptyState, PageHeading, LoadingPage, LoadError } from "../components/States";
 import { Toast } from "../components/Toast";
+import { WriteButton } from "../components/WriteButton";
 import { api, type CompetitorListItem } from "../lib/api";
 import { relativeTime } from "../lib/format";
 
@@ -65,7 +66,7 @@ export function CompetitorsPage() {
           <label>CSS selector <span className="optional">(optional)</span><input value={form.css_selector} placeholder="main, article, .pricing" onChange={(event) => setForm({ ...form, css_selector: event.target.value })} /></label>
           <p className="form-help">Use a CSS selector to monitor only a specific part of the page, such as a pricing section. Leave blank to monitor the whole page.</p>
           {formError && <p role="alert" className="inline-error form-full">{formError}</p>}
-          <button className="button button-primary form-full" disabled={add.isPending}>{add.isPending ? "Adding…" : "Add competitor"}</button>
+          <WriteButton className="button button-primary form-full" wrapperClassName="form-full" disabled={add.isPending}>{add.isPending ? "Adding…" : "Add competitor"}</WriteButton>
         </form>
       </section>
       {toast && <Toast message={toast} onDismiss={() => setToast("")} />}
@@ -84,9 +85,9 @@ export function CompetitorsPage() {
                   <td>{item.last_checked_at ? relativeTime(item.last_checked_at) : "Not checked yet"}</td>
                   <td>{item.change_count}</td>
                   <td><div className="row-actions">
-                    <button className="text-button" disabled={scrape.isPending} onClick={() => scrape.mutate(item.id)}>Scrape now</button>
-                    <button className="text-button" disabled={statusChange.isPending} onClick={() => statusChange.mutate({ competitor: item })}>{item.status === "paused" ? "Resume" : "Pause"}</button>
-                    <button className="text-button danger-text" onClick={() => setDeleteTarget(item)}>Delete</button>
+                    <WriteButton className="text-button" disabled={scrape.isPending} onClick={() => scrape.mutate(item.id)}>Scrape now</WriteButton>
+                    <WriteButton className="text-button" disabled={statusChange.isPending} onClick={() => statusChange.mutate({ competitor: item })}>{item.status === "paused" ? "Resume" : "Pause"}</WriteButton>
+                    <WriteButton className="text-button danger-text" onClick={() => setDeleteTarget(item)}>Delete</WriteButton>
                   </div></td>
                 </tr>
               ))}</tbody>

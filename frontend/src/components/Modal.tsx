@@ -1,4 +1,6 @@
 
+import { WriteButton } from "./WriteButton";
+
 export function ConfirmDialog({
   title,
   description,
@@ -20,7 +22,7 @@ export function ConfirmDialog({
         <h2 id="dialog-title">{title}</h2><p>{description}</p>
         <div className="modal-actions">
           <button className="button button-secondary" onClick={onCancel} disabled={busy}>Cancel</button>
-          <button className="button button-danger" onClick={onConfirm} disabled={busy}>{busy ? "Deleting…" : "Delete competitor"}</button>
+          <WriteButton className="button button-danger" onClick={onConfirm} disabled={busy}>{busy ? "Deleting…" : "Delete competitor"}</WriteButton>
         </div>
       </section>
     </div>

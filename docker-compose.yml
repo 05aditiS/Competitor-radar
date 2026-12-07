@@ -10,6 +10,32 @@ services:
     volumes:
       - postgres_data:/var/lib/postgresql/data
       - ./backend/init-test-db.sql:/docker-entrypoint-initdb.d/10-create-test-db.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U radar -d radar"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 5s
+
+  app:
+    profiles: ["full"]
+    build:
+      context: .
+      dockerfile: Dockerfile
+    environment:
+      DATABASE_URL: postgresql+asyncpg://radar:radar@db:5432/radar
+      PORT: 7860
+      API_KEY: ${API_KEY:-}
+      AUTH_MODE: writes
+      LLM_ENABLED: "false"
+      SCHEDULER_ENABLED: "false"
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:5173}
+      FASTEMBED_CACHE_DIR: /home/app/.cache/fastembed
+    ports:
+      - "7860:7860"
+    depends_on:
+      db:
+        condition: service_healthy
 
 volumes:
   postgres_data:

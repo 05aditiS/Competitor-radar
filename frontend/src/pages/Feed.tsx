@@ -3,6 +3,7 @@ import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tansta
 import { useSearchParams } from "react-router-dom";
 import { ChangeCard } from "../components/ChangeCard";
 import { EmptyState, LoadError, LoadingPage, PageHeading } from "../components/States";
+import { WriteButton } from "../components/WriteButton";
 import { api, type ChangeCategory } from "../lib/api";
 
 export function FeedPage() {
@@ -39,9 +40,9 @@ export function FeedPage() {
   return (
     <div className="page-content">
       <PageHeading eyebrow="Intelligence" title="Change feed" description="The latest competitor moves, scored against your business." action={
-        <button className="button button-secondary" onClick={() => markAll.mutate()} disabled={markAll.isPending}>
+        <WriteButton className="button button-secondary" onClick={() => markAll.mutate()} disabled={markAll.isPending}>
           {markAll.isPending ? "Marking…" : "Mark all as read"}
-        </button>
+        </WriteButton>
       } />
       {markAll.isError && <p role="alert" className="inline-error">{markAll.error.message}</p>}
       <section className="filter-bar" aria-label="Feed filters">

@@ -5,7 +5,7 @@ from datetime import datetime, timezone
 import structlog
 from sqlalchemy import select
 
-from app.core.database import SessionFactory
+from app.core.database import SessionFactory, wait_for_database
 from app.models.app_state import AppState
 from app.models.competitor import Competitor, CompetitorStatus
 from app.services.enrich import enrich_pending
@@ -84,6 +84,7 @@ async def run_pipeline() -> dict[str, int]:
 
 
 async def main() -> None:
+    await wait_for_database()
     print(json.dumps(await run_pipeline(), sort_keys=True))
 
 

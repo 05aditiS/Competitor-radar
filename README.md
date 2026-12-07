@@ -1,14 +1,50 @@
+---
+title: Competitor Radar
+emoji: 📡
+colorFrom: blue
+colorTo: indigo
+sdk: docker
+app_port: 7860
+pinned: false
+---
+
 # Competitor Radar
+
+[![CI](https://github.com/05aditiS/Competitor-radar/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/05aditiS/Competitor-radar/actions/workflows/ci.yml)
 
 Competitor Radar is a competitor-intelligence tool that will monitor competitor websites, identify meaningful changes, assess their business impact, and deliver actionable insights.
 
-## Planned architecture
+Live demo: _Not deployed yet. Follow [Deployment](docs/DEPLOY.md) to create one._
 
-- **Backend:** An asynchronous FastAPI service will schedule page checks, store snapshots, detect structured and semantic changes, and score their impact against a business profile using a local Ollama model.
-- **Integrations:** Important changes will be sent to Notion and summarized in email digests.
-- **Frontend:** A React dashboard presents monitored competitors, scored changes, and strategic theses.
-- **Browser extension:** A Chrome extension will complement the dashboard.
-- **Deployment:** Docker and hosted services will support production operation and scheduled processing.
+## Deployed architecture
+
+```text
+                  ┌───────────────────────────────┐
+Browser ─────────▶│ Hugging Face Docker Space     │
+Chrome extension │ FastAPI + built React UI      │
+                  │ LLM_ENABLED=false             │
+                  └───────────────┬───────────────┘
+                                  │ HTTPS
+                                  ▼
+                         ┌────────────────┐
+                         │ Neon Postgres  │
+                         │ + pgvector     │
+                         └───────▲────────┘
+                                 │
+        ┌────────────────────────┴────────────────────┐
+        │ GitHub Actions (every 12 hours / daily)     │
+        │ Ollama + llama3.2 → scrape, score, thesis,  │
+        │ Notion sync / digest email                  │
+        └─────────────────────────────────────────────┘
+```
+
+## Application components
+
+- **Web app:** FastAPI serves the API and built React dashboard from one origin; PostgreSQL stores competitors, snapshots, and scored changes.
+- **Scheduled jobs:** GitHub Actions runs scraping, scoring, thesis generation, Notion sync, and digest email. Ollama runs inside the pipeline job, not the web Space.
+- **Integrations:** Important changes can be sent to Notion and summarized in email digests.
+- **Browser extension:** The Chrome extension adds competitors from the current page and shows high-impact unread changes.
+- **Hosting:** The Docker web app runs on Hugging Face Spaces and connects to Neon PostgreSQL with pgvector.
 
 ## Tech stack
 
@@ -24,7 +60,7 @@ Competitor Radar is a competitor-intelligence tool that will monitor competitor 
 | Dashboard | React, Vite, TypeScript, Tailwind CSS v4 |
 | Browser extension | Chrome Manifest V3 |
 | Local database | Docker Compose, `pgvector/pgvector:pg16` |
-| Planned deployment | Hugging Face Space, Neon Postgres, GitHub Actions cron |
+| Hosting and jobs | Hugging Face Docker Space, Neon Postgres, GitHub Actions |
 
 ## Local setup
 
@@ -277,9 +313,20 @@ The resulting `frontend/dist` is served by FastAPI from the same origin at `http
 
 The no-build-step Manifest V3 extension adds the current browser page as a competitor, optionally picks a page element to monitor, and shows unread high-impact changes. Follow the [extension setup and usage guide](extension/README.md) to load it unpacked and configure its backend connection.
 
+## Deployment
+
+See the beginner-friendly [deployment checklist](docs/DEPLOY.md) for Neon, Hugging Face Spaces, GitHub Actions secrets, and the extension's live connection.
+
+## Known limitations
+
+- The Hugging Face Space serves the API and UI only. It does not run Ollama or scheduled work; GitHub Actions handles scoring and integrations.
+- Neon may suspend an idle database. The API and scheduled CLI jobs retry initial connections, but a cold start can add latency.
+- GitHub Actions free minutes may be limited on private repositories. A pipeline run can take 10–20 minutes, especially while downloading Ollama models.
+- A newly created deployment is not publicly available until the Neon project, Space secrets, and GitHub Actions variables are configured.
+
 ## Authentication
 
-Set `API_KEY` to require `X-API-Key` on every `/api/v1/*` route. `/health` remains public. Leave `API_KEY` empty to disable authentication. Chrome extension origins are allowed through CORS together with the configured `CORS_ORIGINS` list.
+`AUTH_MODE=all` (the default) requires `X-API-Key` on every `/api/v1/*` route when `API_KEY` is set. In `AUTH_MODE=writes`, `GET` requests are public while `POST`, `PUT`, `PATCH`, and `DELETE` require the key; write requests are rejected until `API_KEY` is configured. `/health` remains public. Chrome extension origins are allowed through CORS together with the configured `CORS_ORIGINS` list.
 
 ## Roadmap
 
@@ -290,4 +337,4 @@ Set `API_KEY` to require `X-API-Key` on every `/api/v1/*` route. `/health` remai
 - [x] Phase 4: Notion CRM sync, email digest, API-key auth
 - [x] Phase 5: React dashboard
 - [x] Phase 6: Chrome extension
-- [ ] Phase 7: Docker build and deployment (Hugging Face Space, Neon Postgres, GitHub Actions cron)
+- [x] Phase 7: Docker build and deployment (Hugging Face Space, Neon Postgres, GitHub Actions cron)

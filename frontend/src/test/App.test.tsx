@@ -14,6 +14,10 @@ const completeProfile: BusinessProfile = {
 
 function renderApp() {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  vi.spyOn(api, "getAuthConfig").mockResolvedValue({
+    auth_mode: "all",
+    key_required_for_writes: false,
+  });
   return render(
     <QueryClientProvider client={client}>
       <App />

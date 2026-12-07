@@ -6,6 +6,7 @@ import { StatusBadge } from "../components/Badges";
 import { StatTile } from "../components/StatTile";
 import { EmptyState, LoadError, LoadingPage, PageHeading } from "../components/States";
 import { Toast } from "../components/Toast";
+import { WriteButton } from "../components/WriteButton";
 import { api } from "../lib/api";
 import { relativeTime } from "../lib/format";
 
@@ -41,10 +42,10 @@ export function DashboardPage() {
         title="Dashboard"
         description="A clear view of what’s moving in your competitive landscape."
         action={
-          <button className="button button-primary" disabled={run.isPending} onClick={() => run.mutate()}>
+          <WriteButton className="button button-primary" disabled={run.isPending} onClick={() => run.mutate()}>
             {run.isPending && <span className="spinner" aria-hidden="true" />}
             {run.isPending ? "Running…" : "Run pipeline now"}
-          </button>
+          </WriteButton>
         }
       />
       <p className="help-note">A pipeline run can take a few minutes when local LLM scoring is enabled.</p>

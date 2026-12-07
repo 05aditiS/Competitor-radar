@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ApiError, api, type ChangeFeedItem } from "../lib/api";
+import { WriteButton } from "./WriteButton";
 
 export function impactClass(score: number | null): string {
   if (score === null) return "impact impact-unknown";
@@ -107,13 +108,13 @@ export function ChangeCard({
           </div>
         )}
         {!change.is_read && (
-          <button
+          <WriteButton
             className="text-button read-button"
             disabled={readMutation.isPending}
             onClick={() => readMutation.mutate()}
           >
             Mark read
-          </button>
+          </WriteButton>
         )}
         {actionError && <p className="inline-error" role="alert">{actionError}</p>}
       </div>
@@ -144,13 +145,13 @@ export function ChangeCard({
               </div>
               <div className="detail-footer">
                 <span>CRM: <strong>{detail.data.crm_status}</strong></span>
-                <button
+                <WriteButton
                   className="button button-secondary"
                   disabled={scoreMutation.isPending}
                   onClick={() => scoreMutation.mutate()}
                 >
                   {scoreMutation.isPending ? "Scoring…" : "Re-score"}
-                </button>
+                </WriteButton>
               </div>
             </>
           )}
