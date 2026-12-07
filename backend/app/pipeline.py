@@ -1,10 +1,12 @@
 import asyncio
 import json
+from datetime import datetime, timezone
 
 import structlog
 from sqlalchemy import select
 
 from app.core.database import SessionFactory
+from app.models.app_state import AppState
 from app.models.competitor import Competitor, CompetitorStatus
 from app.services.enrich import enrich_pending
 from app.services.crm import crm_sync_pending
@@ -67,6 +69,15 @@ async def run_pipeline() -> dict[str, int]:
     stats["theses"] = theses["theses"]
     stats["synced"] = crm["synced"]
     stats["crm_failed"] = crm["crm_failed"]
+
+    async with SessionFactory() as session:
+        state = await session.get(AppState, 1)
+        if state is None:
+            state = AppState(id=1, last_pipeline_run_at=datetime.now(timezone.utc))
+            session.add(state)
+        else:
+            state.last_pipeline_run_at = datetime.now(timezone.utc)
+        await session.commit()
 
     logger.info("pipeline_completed", **stats)
     return stats

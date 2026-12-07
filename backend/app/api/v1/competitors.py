@@ -7,7 +7,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.database import get_session
-from app.models.change import ChangeCategory
+from app.models.change import Change
 from app.models.competitor import Competitor
 from app.models.page_snapshot import PageSnapshot
 from app.schemas.competitor import CompetitorCreate, CompetitorListItem, CompetitorRead, CompetitorUpdate
@@ -55,8 +55,13 @@ async def list_competitors(
     session: AsyncSession = Depends(get_session),
 ) -> list[CompetitorListItem]:
     result = await session.execute(
-        select(Competitor, func.count(PageSnapshot.id).label("snapshot_count"))
+        select(
+            Competitor,
+            func.count(func.distinct(PageSnapshot.id)).label("snapshot_count"),
+            func.count(func.distinct(Change.id)).label("change_count"),
+        )
         .outerjoin(PageSnapshot, PageSnapshot.competitor_id == Competitor.id)
+        .outerjoin(Change, Change.competitor_id == Competitor.id)
         .group_by(Competitor.id)
         .order_by(Competitor.created_at.desc(), Competitor.id.desc())
     )
@@ -64,8 +69,9 @@ async def list_competitors(
         CompetitorListItem(
             **CompetitorRead.model_validate(competitor).model_dump(),
             snapshot_count=snapshot_count,
+            change_count=change_count,
         )
-        for competitor, snapshot_count in result.all()
+        for competitor, snapshot_count, change_count in result.all()
     ]
 
 

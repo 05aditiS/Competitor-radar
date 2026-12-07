@@ -1,9 +1,12 @@
 import logging
 from contextlib import asynccontextmanager
+from pathlib import Path
 
 import structlog
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
 
 from app.api.v1.router import router as api_router
 from app.core.config import settings
@@ -53,7 +56,22 @@ app.add_middleware(
 )
 app.include_router(api_router, prefix="/api/v1")
 
+assets_dir = settings.frontend_dist / "assets"
+if assets_dir.is_dir():
+    app.mount("/assets", StaticFiles(directory=assets_dir), name="assets")
+
 
 @app.get("/health")
 async def health() -> dict[str, str]:
     return {"status": "ok"}
+
+
+@app.get("/{full_path:path}", include_in_schema=False)
+async def frontend_fallback(full_path: str, request: Request) -> FileResponse:
+    path = request.url.path
+    if path == "/api" or path.startswith("/api/") or path == "/health":
+        raise HTTPException(status_code=404, detail="Not found")
+    index_path = Path(settings.frontend_dist) / "index.html"
+    if not index_path.is_file():
+        raise HTTPException(status_code=404, detail="Not found")
+    return FileResponse(index_path)

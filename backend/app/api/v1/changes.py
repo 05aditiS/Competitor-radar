@@ -1,4 +1,5 @@
 import uuid
+from datetime import datetime
 from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
@@ -55,6 +56,7 @@ async def _change_feed(
     offset: int,
     sort: Literal["newest", "impact"],
     min_impact: int | None,
+    since: datetime | None,
 ) -> list[ChangeFeedItem]:
     statement = select(Change, Competitor.name).join(
         Competitor, Competitor.id == Change.competitor_id
@@ -69,6 +71,8 @@ async def _change_feed(
         statement = statement.where(Change.is_read.is_(False))
     if min_impact is not None:
         statement = statement.where(Change.impact_score >= min_impact)
+    if since is not None:
+        statement = statement.where(Change.detected_at >= since)
     if sort == "impact":
         ordering = (
             Change.impact_score.desc().nullslast(),
@@ -112,6 +116,7 @@ def _feed_parameters(
     offset: int,
     sort: Literal["newest", "impact"],
     min_impact: int | None,
+    since: datetime | None,
 ) -> dict[str, Any]:
     return {
         "category": category,
@@ -121,6 +126,7 @@ def _feed_parameters(
         "offset": offset,
         "sort": sort,
         "min_impact": min_impact,
+        "since": since,
     }
 
 
@@ -134,13 +140,14 @@ async def list_changes(
     offset: Annotated[int, Query(ge=0)] = 0,
     sort: Literal["newest", "impact"] = "newest",
     min_impact: Annotated[int | None, Query(ge=1, le=10)] = None,
+    since: datetime | None = None,
     session: AsyncSession = Depends(get_session),
 ) -> list[ChangeFeedItem]:
     return await _change_feed(
         session,
         competitor_id=competitor_id,
         **_feed_parameters(
-            category, meaningful_only, unread_only, limit, offset, sort, min_impact
+            category, meaningful_only, unread_only, limit, offset, sort, min_impact, since
         ),
     )
 
@@ -185,6 +192,7 @@ async def get_change(
         llm_attempts=change.llm_attempts,
         llm_model=change.llm_model,
         enriched_at=change.enriched_at,
+        crm_status=change.crm_status,
     )
 
 
@@ -211,6 +219,7 @@ async def list_competitor_changes(
     offset: Annotated[int, Query(ge=0)] = 0,
     sort: Literal["newest", "impact"] = "newest",
     min_impact: Annotated[int | None, Query(ge=1, le=10)] = None,
+    since: datetime | None = None,
     session: AsyncSession = Depends(get_session),
 ) -> list[ChangeFeedItem]:
     if await session.get(Competitor, competitor_id) is None:
@@ -219,6 +228,6 @@ async def list_competitor_changes(
         session,
         competitor_id=competitor_id,
         **_feed_parameters(
-            category, meaningful_only, unread_only, limit, offset, sort, min_impact
+            category, meaningful_only, unread_only, limit, offset, sort, min_impact, since
         ),
     )

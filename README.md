@@ -6,7 +6,7 @@ Competitor Radar is a competitor-intelligence tool that will monitor competitor 
 
 - **Backend:** An asynchronous FastAPI service will schedule page checks, store snapshots, detect structured and semantic changes, and score their impact against a business profile using a local Ollama model.
 - **Integrations:** Important changes will be sent to Notion and summarized in email digests.
-- **Frontend:** A React dashboard will present monitored competitors and change alerts.
+- **Frontend:** A React dashboard presents monitored competitors, scored changes, and strategic theses.
 - **Browser extension:** A Chrome extension will complement the dashboard.
 - **Deployment:** Docker and hosted services will support production operation and scheduled processing.
 
@@ -231,6 +231,36 @@ uv run python -m app.digest
 
 Digest sending is suppressed when no qualifying changes exist and reports `not_configured` when SMTP or recipients are missing.
 
+## React dashboard
+
+The frontend is a Vite + React + TypeScript application. Start the backend and apply migrations first, then in another terminal:
+
+```sh
+cd frontend
+npm install
+npm run dev
+```
+
+Open `http://localhost:5173`. Vite proxies `/api` requests to `http://localhost:8000`; no CORS setup is needed in development. If `API_KEY` is configured, save it in Settings. The dashboard includes an onboarding business profile, overview and threat cards, a filterable change feed, competitor management and detail pages with theses and snapshots, plus LLM, Notion, and digest settings.
+
+To populate a local database with deterministic example data, run this from `backend/` after applying migrations:
+
+```sh
+uv run python scripts/seed_demo.py
+```
+
+Use `uv run python scripts/seed_demo.py --reset` to remove those deterministic demo rows before re-seeding. Seed data includes four `.example.com` placeholder URLs; they are illustrative only and are not scraped by the seed script.
+
+Build the static UI for production:
+
+```sh
+cd frontend
+npm install
+npm run build
+```
+
+The resulting `frontend/dist` is served by FastAPI from the same origin at `http://localhost:8000`, including client-side routes. Set `FRONTEND_DIST` if the build output is located elsewhere.
+
 ## Authentication
 
 Set `API_KEY` to require `X-API-Key` on every `/api/v1/*` route. `/health` remains public. Leave `API_KEY` empty to disable authentication. Chrome extension origins are allowed through CORS together with the configured `CORS_ORIGINS` list.
@@ -242,6 +272,6 @@ Set `API_KEY` to require `X-API-Key` on every `/api/v1/*` route. `/health` remai
 - [x] Phase 2: Change detection (embeddings, price diff, new-content signal, classifier) and pipeline CLI, with tests
 - [x] Phase 3: Business profile and local LLM impact scoring (Ollama)
 - [x] Phase 4: Notion CRM sync, email digest, API-key auth
-- [ ] Phase 5: React dashboard
+- [x] Phase 5: React dashboard
 - [ ] Phase 6: Chrome extension
 - [ ] Phase 7: Docker build and deployment (Hugging Face Space, Neon Postgres, GitHub Actions cron)

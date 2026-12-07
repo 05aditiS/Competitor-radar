@@ -35,3 +35,4 @@ class CompetitorRead(BaseModel):
 
 class CompetitorListItem(CompetitorRead):
     snapshot_count: int
+    change_count: int

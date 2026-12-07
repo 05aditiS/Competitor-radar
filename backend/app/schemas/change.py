@@ -4,7 +4,7 @@ from typing import Any
 
 from pydantic import BaseModel
 
-from app.models.change import ChangeCategory, LLMStatus
+from app.models.change import ChangeCategory, CRMStatus, LLMStatus
 
 
 class ChangeFeedItem(BaseModel):
@@ -36,6 +36,7 @@ class ChangeDetail(ChangeFeedItem):
     llm_attempts: int
     llm_model: str | None
     enriched_at: datetime | None
+    crm_status: CRMStatus
 
 
 class ChangeReadStatus(BaseModel):
