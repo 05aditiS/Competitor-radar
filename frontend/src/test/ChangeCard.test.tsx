@@ -1,8 +1,8 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { ChangeCard, impactClass } from "../components/ChangeCard";
-import type { ChangeFeedItem } from "../lib/api";
+import { api, type ChangeFeedItem } from "../lib/api";
 
 const sampleChange: ChangeFeedItem = {
   id: "change-1",
@@ -24,6 +24,10 @@ const sampleChange: ChangeFeedItem = {
 
 function renderCard(change: ChangeFeedItem) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  vi.spyOn(api, "getAuthConfig").mockResolvedValue({
+    auth_mode: "all",
+    key_required_for_writes: false,
+  });
   return render(
     <QueryClientProvider client={client}>
       <ChangeCard change={change} />
@@ -32,6 +36,8 @@ function renderCard(change: ChangeFeedItem) {
 }
 
 describe("ChangeCard", () => {
+  afterEach(() => vi.restoreAllMocks());
+
   it("renders price diffs and applies the high-impact badge colour", () => {
     renderCard(sampleChange);
     expect(screen.getByRole("listitem")).toHaveTextContent("Pro: $99 → $79 (-20.0%)");

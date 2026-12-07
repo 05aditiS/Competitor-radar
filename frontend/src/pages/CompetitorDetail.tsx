@@ -6,6 +6,7 @@ import { StatusBadge } from "../components/Badges";
 import { EmptyState, LoadError, LoadingPage, PageHeading } from "../components/States";
 import { ApiError, api } from "../lib/api";
 import { relativeTime } from "../lib/format";
+import { WriteButton } from "../components/WriteButton";
 
 export function CompetitorDetailPage() {
   const { id = "" } = useParams();
@@ -69,9 +70,9 @@ export function CompetitorDetailPage() {
             <p className="eyebrow">Strategic thesis</p>
             {thesis.data ? <h2>{thesis.data.headline}</h2> : <h2>Reading their direction</h2>}
           </div>
-          <button className="button button-secondary" onClick={() => refresh.mutate()} disabled={refresh.isPending}>
+          <WriteButton className="button button-secondary" onClick={() => refresh.mutate()} disabled={refresh.isPending}>
             {refresh.isPending ? "Refreshing…" : "Refresh thesis"}
-          </button>
+          </WriteButton>
         </div>
         {thesis.data ? (
           <>
@@ -92,7 +93,7 @@ export function CompetitorDetailPage() {
             <label>Website URL<input type="url" required value={editForm.url} onChange={(event) => setEditForm({ ...editForm, url: event.target.value })} /></label>
             <label>CSS selector<input value={editForm.css_selector} onChange={(event) => setEditForm({ ...editForm, css_selector: event.target.value })} /></label>
             {update.isError && <p role="alert" className="inline-error">{update.error.message}</p>}
-            <button className="button button-primary" disabled={update.isPending}>{update.isPending ? "Saving…" : "Save changes"}</button>
+            <WriteButton className="button button-primary" disabled={update.isPending}>{update.isPending ? "Saving…" : "Save changes"}</WriteButton>
           </form>
         </section>
       ) : (

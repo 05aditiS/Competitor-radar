@@ -1,0 +1,87 @@
+name: Competitor pipeline
+
+on:
+  schedule:
+    - cron: "0 */12 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: competitor-pipeline
+  cancel-in-progress: false
+
+jobs:
+  run-pipeline:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: backend
+    env:
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      NOTION_TOKEN: ${{ secrets.NOTION_TOKEN }}
+      NOTION_DATABASE_ID: ${{ secrets.NOTION_DATABASE_ID }}
+      LLM_ENABLED: "true"
+      OLLAMA_HOST: http://127.0.0.1:11434
+      LLM_MODEL: llama3.2
+      FASTEMBED_CACHE_DIR: /home/runner/.cache/fastembed
+      LOG_LEVEL: WARNING
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+          cache-dependency-glob: backend/uv.lock
+      - uses: actions/cache@v4
+        with:
+          path: ~/.ollama/models
+          key: ${{ runner.os }}-ollama-llama3.2-v1
+      - uses: actions/cache@v4
+        with:
+          path: /home/runner/.cache/fastembed
+          key: ${{ runner.os }}-fastembed-bge-small-en-v1.5-v1
+      - run: uv sync --frozen --no-dev
+      - name: Install Ollama
+        run: curl -fsSL https://ollama.com/install.sh | sh
+      - name: Start Ollama and pull model
+        run: |
+          nohup ollama serve > "$RUNNER_TEMP/ollama.log" 2>&1 &
+          for attempt in $(seq 1 60); do
+            if curl -fsS http://127.0.0.1:11434/api/tags > /dev/null; then
+              break
+            fi
+            sleep 2
+          done
+          if ! curl -fsS http://127.0.0.1:11434/api/tags > /dev/null; then
+            cat "$RUNNER_TEMP/ollama.log"
+            exit 1
+          fi
+          ollama pull llama3.2
+      - name: Cache FastEmbed model
+        run: |
+          mkdir -p "$FASTEMBED_CACHE_DIR"
+          uv run python -c "from fastembed import TextEmbedding; TextEmbedding(model_name='BAAI/bge-small-en-v1.5', cache_dir='$FASTEMBED_CACHE_DIR', cuda=False)"
+      - name: Wait for Neon to accept connections
+        run: uv run --no-sync python -c "import asyncio; from app.core.database import wait_for_database; asyncio.run(wait_for_database())"
+      - run: uv run --no-sync alembic upgrade head
+      - name: Run pipeline and summarize
+        run: |
+          uv run --no-sync python -m app.pipeline > "$RUNNER_TEMP/pipeline-result.json"
+          cat "$RUNNER_TEMP/pipeline-result.json"
+          python - "$RUNNER_TEMP/pipeline-result.json" "$GITHUB_STEP_SUMMARY" <<'PY'
+          import json
+          import sys
+
+          with open(sys.argv[1], encoding="utf-8") as result_file:
+              stats = json.load(result_file)
+          with open(sys.argv[2], "a", encoding="utf-8") as summary:
+              summary.write("## Competitor pipeline\n\n")
+              summary.write("| Metric | Count |\n| --- | ---: |\n")
+              for key, value in stats.items():
+                  summary.write(f"| {key.replace('_', ' ').title()} | {value} |\n")
+          PY

@@ -4,6 +4,7 @@ import { Link } from "react-router-dom";
 import { IntegrationItem, HealthPill } from "../components/IntegrationStatus";
 import { LoadError, PageHeading } from "../components/States";
 import { api, getApiKey, saveApiKey } from "../lib/api";
+import { WriteButton } from "../components/WriteButton";
 
 export function SettingsPage() {
   const queryClient = useQueryClient();
@@ -17,6 +18,12 @@ export function SettingsPage() {
     event.preventDefault();
     try {
       saveApiKey(apiKey.trim());
+      await queryClient.invalidateQueries({ queryKey: ["auth-config"] });
+      const authConfig = await api.getAuthConfig();
+      if (authConfig.auth_mode === "writes") {
+        setKeyMessage("API key saved. Its access will be checked when you make a change.");
+        return;
+      }
       await api.getLlmStatus();
       setKeyMessage("API key accepted. LLM status loaded successfully.");
       await Promise.all([
@@ -68,9 +75,9 @@ export function SettingsPage() {
             <IntegrationItem label="Synced" value={crm.data.synced} />
             <IntegrationItem label="Failed" value={crm.data.failed} />
           </div>
-          <button className="button button-secondary" disabled={!crm.data.configured || sync.isPending} onClick={() => sync.mutate()}>
+          <WriteButton className="button button-secondary" disabled={!crm.data.configured || sync.isPending} onClick={() => sync.mutate()}>
             {sync.isPending ? "Syncing…" : "Sync now"}
-          </button>
+          </WriteButton>
         </>}
         {sync.isError && <p role="alert" className="inline-error">{sync.error.message}</p>}
         {sync.data && <p role="status" className="success-message">{sync.data.synced} synced · {sync.data.crm_failed} failed</p>}
@@ -82,9 +89,9 @@ export function SettingsPage() {
             setPreviewEnabled(true);
             void queryClient.invalidateQueries({ queryKey: ["digest-preview"] });
           }}>Refresh preview</button>
-          <button className="button button-primary" disabled={digest.isPending} onClick={() => digest.mutate()}>
+          <WriteButton className="button button-primary" disabled={digest.isPending} onClick={() => digest.mutate()}>
             {digest.isPending ? "Sending…" : "Send now"}
-          </button>
+          </WriteButton>
         </div>
         {preview.isPending && <div className="skeleton skeleton-panel" aria-label="Loading digest preview" />}
         {preview.isError && <LoadError error={preview.error} retry={() => void preview.refetch()} />}

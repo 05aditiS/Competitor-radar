@@ -4,6 +4,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { api, type BusinessProfile } from "../lib/api";
 import { emptyProfile } from "../lib/profile";
 import { LoadError, LoadingPage } from "../components/States";
+import { WriteButton } from "../components/WriteButton";
 
 export function OnboardingPage() {
   const queryClient = useQueryClient();
@@ -60,9 +61,9 @@ export function OnboardingPage() {
           </label>
           {mutation.isError && <p role="alert" className="inline-error">{mutation.error.message}</p>}
           {saved && <p className="success-message">Profile saved.</p>}
-          <button className="button button-primary full-width" disabled={mutation.isPending}>
+          <WriteButton className="button button-primary full-width" disabled={mutation.isPending}>
             {mutation.isPending ? "Saving…" : "Save business profile"}
-          </button>
+          </WriteButton>
         </form>
       </section>
     </main>

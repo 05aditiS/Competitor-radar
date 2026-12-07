@@ -1,4 +1,5 @@
 from pathlib import Path
+from typing import Literal
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
@@ -35,9 +36,11 @@ class Settings(BaseSettings):
     digest_frequency: str = "daily"
     digest_min_impact: int = 1
     api_key: str = ""
+    auth_mode: Literal["all", "writes"] = "all"
     cors_origins: str = "http://localhost:5173"
     public_base_url: str = "http://localhost:8000"
     frontend_dist: Path = Path(__file__).resolve().parents[3] / "frontend" / "dist"
+    fastembed_cache_dir: Path = Path.home() / ".cache" / "fastembed"
 
     model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8")
 

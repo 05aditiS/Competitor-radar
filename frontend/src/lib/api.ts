@@ -138,6 +138,11 @@ export interface DigestSendResult {
   count: number;
 }
 
+export interface AuthConfig {
+  auth_mode: "all" | "writes";
+  key_required_for_writes: boolean;
+}
+
 export interface ScrapeResult extends SnapshotSummary {
   is_first: boolean;
   content_changed: boolean;
@@ -233,6 +238,7 @@ function queryString(params: FeedParams): string {
 }
 
 export const api = {
+  getAuthConfig: () => request<AuthConfig>("/auth/config"),
   getProfile: () => request<BusinessProfile>("/profile"),
   saveProfile: (profile: BusinessProfile) =>
     request<BusinessProfile>("/profile", {

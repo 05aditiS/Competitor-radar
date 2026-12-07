@@ -10,6 +10,7 @@ from fastapi.staticfiles import StaticFiles
 
 from app.api.v1.router import router as api_router
 from app.core.config import settings
+from app.core.database import wait_for_database
 
 structlog.configure(
     processors=[
@@ -26,6 +27,7 @@ structlog.configure(
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    await wait_for_database()
     if settings.scheduler_enabled:
         from app.scheduler import start_scheduler, stop_scheduler
 

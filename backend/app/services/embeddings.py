@@ -5,6 +5,8 @@ from collections.abc import Callable, Iterable, Sequence
 
 from fastembed import TextEmbedding
 
+from app.core.config import settings
+
 MODEL_NAME = "BAAI/bge-small-en-v1.5"
 VECTOR_SIZE = 384
 CHUNK_SIZE = 1500
@@ -26,7 +28,11 @@ def _get_model() -> TextEmbedding:
     if _model is None:
         with _model_lock:
             if _model is None:
-                _model = TextEmbedding(model_name=MODEL_NAME, cuda=False)
+                _model = TextEmbedding(
+                    model_name=MODEL_NAME,
+                    cache_dir=str(settings.fastembed_cache_dir),
+                    cuda=False,
+                )
     return _model
 
 
