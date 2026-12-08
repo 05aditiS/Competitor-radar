@@ -26,29 +26,53 @@ jobs:
       LLM_ENABLED: "true"
       OLLAMA_HOST: http://127.0.0.1:11434
       LLM_MODEL: llama3.2
+      OLLAMA_MODELS: /home/runner/.ollama/models
       FASTEMBED_CACHE_DIR: /home/runner/.cache/fastembed
       LOG_LEVEL: WARNING
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - name: Check database configuration
+        id: check
+        working-directory: .
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: |
+          if [ -z "$DATABASE_URL" ]; then
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+            echo "⏭️ Skipped: DATABASE_URL secret is not configured. See docs/DEPLOY.md." >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "configured=true" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/checkout@v7
+        if: steps.check.outputs.configured == 'true'
+      - uses: actions/setup-python@v7
+        if: steps.check.outputs.configured == 'true'
         with:
           python-version: "3.12"
-      - uses: astral-sh/setup-uv@v6
+      - uses: astral-sh/setup-uv@v10.4.2
+        if: steps.check.outputs.configured == 'true'
         with:
           enable-cache: true
           cache-dependency-glob: backend/uv.lock
-      - uses: actions/cache@v4
+      - uses: actions/cache@v6
+        if: steps.check.outputs.configured == 'true'
         with:
-          path: ~/.ollama/models
+          path: /home/runner/.ollama/models
           key: ${{ runner.os }}-ollama-llama3.2-v1
-      - uses: actions/cache@v4
+      - uses: actions/cache@v6
+        if: steps.check.outputs.configured == 'true'
         with:
           path: /home/runner/.cache/fastembed
           key: ${{ runner.os }}-fastembed-bge-small-en-v1.5-v1
       - run: uv sync --frozen --no-dev
+        if: steps.check.outputs.configured == 'true'
       - name: Install Ollama
         run: curl -fsSL https://ollama.com/install.sh | sh
+        if: steps.check.outputs.configured == 'true'
+      - name: Stop Ollama service
+        run: sudo systemctl stop ollama || true
+        if: steps.check.outputs.configured == 'true'
       - name: Start Ollama and pull model
+        if: steps.check.outputs.configured == 'true'
         run: |
           nohup ollama serve > "$RUNNER_TEMP/ollama.log" 2>&1 &
           for attempt in $(seq 1 60); do
@@ -63,13 +87,17 @@ jobs:
           fi
           ollama pull llama3.2
       - name: Cache FastEmbed model
+        if: steps.check.outputs.configured == 'true'
         run: |
           mkdir -p "$FASTEMBED_CACHE_DIR"
           uv run python -c "from fastembed import TextEmbedding; TextEmbedding(model_name='BAAI/bge-small-en-v1.5', cache_dir='$FASTEMBED_CACHE_DIR', cuda=False)"
       - name: Wait for Neon to accept connections
+        if: steps.check.outputs.configured == 'true'
         run: uv run --no-sync python -c "import asyncio; from app.core.database import wait_for_database; asyncio.run(wait_for_database())"
       - run: uv run --no-sync alembic upgrade head
+        if: steps.check.outputs.configured == 'true'
       - name: Run pipeline and summarize
+        if: steps.check.outputs.configured == 'true'
         run: |
           uv run --no-sync python -m app.pipeline > "$RUNNER_TEMP/pipeline-result.json"
           cat "$RUNNER_TEMP/pipeline-result.json"
