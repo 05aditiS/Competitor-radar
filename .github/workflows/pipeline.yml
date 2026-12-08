@@ -47,7 +47,7 @@ jobs:
         if: steps.check.outputs.configured == 'true'
         with:
           python-version: "3.12"
-      - uses: astral-sh/setup-uv@v10
+      - uses: astral-sh/setup-uv@v10.4.2
         if: steps.check.outputs.configured == 'true'
         with:
           enable-cache: true
