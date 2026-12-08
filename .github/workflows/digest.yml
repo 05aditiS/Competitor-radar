@@ -29,17 +29,42 @@ jobs:
       PUBLIC_BASE_URL: ${{ secrets.PUBLIC_BASE_URL }}
       LOG_LEVEL: WARNING
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - name: Check digest configuration
+        id: check
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          SMTP_HOST: ${{ secrets.SMTP_HOST }}
+          SMTP_PORT: ${{ secrets.SMTP_PORT }}
+          SMTP_USER: ${{ secrets.SMTP_USER }}
+          SMTP_PASSWORD: ${{ secrets.SMTP_PASSWORD }}
+          DIGEST_TO: ${{ secrets.DIGEST_TO }}
+        run: |
+          if [ -z "$DATABASE_URL" ]; then
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+            echo "⏭️ Skipped: DATABASE_URL secret is not configured. See docs/DEPLOY.md." >> "$GITHUB_STEP_SUMMARY"
+          elif [ -z "$SMTP_HOST" ] || [ -z "$SMTP_PORT" ] || [ -z "$SMTP_USER" ] || [ -z "$SMTP_PASSWORD" ] || [ -z "$DIGEST_TO" ]; then
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+            echo "⏭️ Skipped: SMTP secrets or DIGEST_TO are not configured. See docs/DEPLOY.md." >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "configured=true" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/checkout@v7
+        if: steps.check.outputs.configured == 'true'
+      - uses: actions/setup-python@v7
+        if: steps.check.outputs.configured == 'true'
         with:
           python-version: "3.12"
-      - uses: astral-sh/setup-uv@v6
+      - uses: astral-sh/setup-uv@v10
+        if: steps.check.outputs.configured == 'true'
         with:
           enable-cache: true
           cache-dependency-glob: backend/uv.lock
       - run: uv sync --frozen --no-dev
+        if: steps.check.outputs.configured == 'true'
       - run: uv run --no-sync python -m app.digest > "$RUNNER_TEMP/digest-result.json"
+        if: steps.check.outputs.configured == 'true'
       - name: Print result and summarize
+        if: steps.check.outputs.configured == 'true'
         run: |
           cat "$RUNNER_TEMP/digest-result.json"
           python - "$RUNNER_TEMP/digest-result.json" "$GITHUB_STEP_SUMMARY" <<'PY'

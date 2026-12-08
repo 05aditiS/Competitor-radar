@@ -1,6 +1,12 @@
+import pytest
 from sqlalchemy.engine import make_url
 
 from app.core.database import database_connect_args, normalize_database_url
+
+
+def test_normalize_empty_database_url_raises_clear_error() -> None:
+    with pytest.raises(ValueError, match="DATABASE_URL is empty"):
+        normalize_database_url("")
 
 
 def test_normalize_neon_url_for_asyncpg_and_extract_ssl() -> None:

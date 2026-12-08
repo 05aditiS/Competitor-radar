@@ -79,7 +79,7 @@ Add this repository **variable**:
 
 `NOTION_TOKEN` and `NOTION_DATABASE_ID` may be left unset; the pipeline skips CRM sync when they are missing. SMTP values may be left unset; the digest reports `not_configured`.
 
-After adding the values, open **Actions** and manually run **Deploy Hugging Face Space**, **Competitor pipeline**, and **Daily email digest** once. The deploy workflow prints a clear skip message until `HF_TOKEN`, `HF_USERNAME`, and `HF_SPACE` are configured. Subsequent deployments happen on pushes to `main`.
+The scheduled pipeline and digest workflows finish successfully as skipped until `DATABASE_URL` is configured. The digest also skips until `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, and `DIGEST_TO` are configured. Each skipped run writes the missing configuration to its workflow summary. After adding the values, open **Actions**, select **Competitor pipeline** or **Daily email digest**, choose **Run workflow**, and trigger a run manually. You can also manually run **Deploy Hugging Face Space**. The deploy workflow prints a clear skip message until `HF_TOKEN`, `HF_USERNAME`, and `HF_SPACE` are configured. Subsequent deployments happen on pushes to `main`.
 
 ## 4. Connect the browser extension
 

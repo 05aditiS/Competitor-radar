@@ -19,6 +19,8 @@ logger = structlog.get_logger(__name__)
 
 
 def normalize_database_url(url: str) -> str:
+    if not url or not url.strip():
+        raise ValueError("DATABASE_URL is empty")
     parsed = make_url(url)
     if parsed.drivername in {"postgres", "postgresql"}:
         parsed = parsed.set(drivername="postgresql+asyncpg")

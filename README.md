@@ -338,3 +338,4 @@ See the beginner-friendly [deployment checklist](docs/DEPLOY.md) for Neon, Huggi
 - [x] Phase 5: React dashboard
 - [x] Phase 6: Chrome extension
 - [x] Phase 7: Docker build and deployment (Hugging Face Space, Neon Postgres, GitHub Actions cron)
+- [x] Phase 8: Scheduled workflow secret checks, Ollama model caching, and Node 24 actions
