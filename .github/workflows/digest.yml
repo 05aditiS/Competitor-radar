@@ -31,6 +31,7 @@ jobs:
     steps:
       - name: Check digest configuration
         id: check
+        working-directory: .
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
           SMTP_HOST: ${{ secrets.SMTP_HOST }}

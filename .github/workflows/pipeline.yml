@@ -32,6 +32,7 @@ jobs:
     steps:
       - name: Check database configuration
         id: check
+        working-directory: .
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
         run: |
